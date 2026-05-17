@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartMatch - Recomendador de Celulares</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body { background: linear-gradient(135deg, #0f172a 0%, #1e2937 100%); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-8px); box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25); }
+        .modal { animation: modalFade 0.3s ease; }
+        @keyframes modalFade { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body class="min-h-screen text-slate-200">
+    <div class="max-w-7xl mx-auto p-6">
+        <div class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-white mb-2 flex items-center justify-center gap-3">
+                <i class="fas fa-mobile-alt text-blue-500"></i> SmartMatch
+            </h1>
+            <p class="text-slate-400 text-lg">Recomendador Inteligente de Smartphones</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Formulário -->
+            <div class="lg:col-span-5 bg-slate-800/70 backdrop-blur-lg rounded-3xl p-8 shadow-2xl border border-slate-700">
+                <h2 class="text-2xl font-semibold mb-6">Suas Preferências</h2>
+
+                <div class="space-y-8">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">Necessidade Principal</label>
+                        <select id="necessidade" class="w-full bg-slate-900 border border-slate-600 rounded-2xl px-5 py-4 focus:border-blue-500">
+                            <option value="">Selecione...</option>
+                            <option value="fotografia">Fotografia e Vídeo</option>
+                            <option value="desempenho">Alto Desempenho / Multitarefa</option>
+                            <option value="bateria">Bateria de Longa Duração</option>
+                            <option value="jogos">Jogos e Performance</option>
+                            <option value="economico">Uso Básico / Econômico</option>
+                            <option value="premium">Experiência Premium</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-3">Tipo de Uso</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="flex items-center gap-3 bg-slate-900 border border-slate-600 hover:border-blue-500 rounded-2xl p-4 cursor-pointer">
+                                <input type="checkbox" id="uso_diario" class="w-5 h-5 accent-blue-500" checked>
+                                <span>Uso Diário</span>
+                            </label>
+                            <label class="flex items-center gap-3 bg-slate-900 border border-slate-600 hover:border-blue-500 rounded-2xl p-4 cursor-pointer">
+                                <input type="checkbox" id="uso_trabalho" class="w-5 h-5 accent-blue-500">
+                                <span>Trabalho / Produtividade</span>
+                            </label>
+                            <label class="flex items-center gap-3 bg-slate-900 border border-slate-600 hover:border-blue-500 rounded-2xl p-4 cursor-pointer">
+                                <input type="checkbox" id="uso_entretenimento" class="w-5 h-5 accent-blue-500">
+                                <span>Entretenimento</span>
+                            </label>
+                            <label class="flex items-center gap-3 bg-slate-900 border border-slate-600 hover:border-blue-500 rounded-2xl p-4 cursor-pointer">
+                                <input type="checkbox" id="uso_gaming" class="w-5 h-5 accent-blue-500">
+                                <span>Gaming Intensivo</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">Valor Máximo de Investimento (R$)</label>
+                        <div class="flex items-center gap-4">
+                            <input type="range" id="orcamento" min="1000" max="14000" value="4500" step="100" class="w-full accent-blue-500">
+                            <div class="w-40 text-right">
+                                <span id="valorDisplay" class="text-2xl font-bold text-blue-400">R$ 4.500</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">Marca Preferida (opcional)</label>
+                        <select id="marca" class="w-full bg-slate-900 border border-slate-600 rounded-2xl px-5 py-4 focus:border-blue-500">
+                            <option value="">Qualquer marca</option>
+                            <option value="apple">Apple</option>
+                            <option value="samsung">Samsung</option>
+                            <option value="xiaomi">Xiaomi / POCO</option>
+                            <option value="motorola">Motorola</option>
+                            <option value="realme">Realme</option>
+                        </select>
+                    </div>
+
+                    <button onclick="recomendarCelulares()" 
+                            class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 py-5 rounded-2xl font-semibold text-lg shadow-lg">
+                        GERAR RECOMENDAÇÕES PERSONALIZADAS
+                    </button>
+                </div>
+            </div>
+
+            <!-- Resultados -->
+            <div class="lg:col-span-7" id="resultados"></div>
+        </div>
+
+        <div class="text-center mt-8 text-slate-500 text-sm">
+            <i class="fas fa-info-circle"></i> 
+            Os valores são médias de mercado (maio/2026) e podem variar conforme loja, promoção, condição (novo/seminovo) e configuração. Consulte disponibilidade atual.
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+        <div class="modal bg-slate-800 rounded-3xl max-w-2xl w-full mx-4 max-h-[92vh] overflow-auto">
+            <div class="p-8">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h2 id="modalNome" class="text-3xl font-bold"></h2>
+                        <p id="modalPreco" class="text-3xl text-blue-400 font-semibold mt-1"></p>
+                    </div>
+                    <button onclick="fecharModal()" class="text-slate-400 hover:text-white text-3xl leading-none">×</button>
+                </div>
+
+                <p id="modalDescricao" class="text-slate-300 leading-relaxed mb-6"></p>
+
+                <h3 class="text-lg font-semibold mb-3">Especificações Técnicas</h3>
+                <div id="modalSpecs" class="grid grid-cols-2 gap-4 text-sm mb-8"></div>
+
+                <h3 class="text-lg font-semibold mb-3">Por que recomendamos este modelo?</h3>
+                <p id="modalDica" class="text-slate-300 bg-slate-900 p-5 rounded-2xl"></p>
+
+                <div class="mt-8 flex flex-col sm:flex-row gap-4">
+                    <a href="https://wa.me/message/GDYGSVR32TGNO1" target="_blank"
+                       class="flex-1 bg-green-600 hover:bg-green-700 transition-colors text-white font-semibold py-4 rounded-2xl flex items-center justify-center gap-3">
+                        <i class="fab fa-whatsapp text-xl"></i>
+                        Falar no WhatsApp
+                    </a>
+                    <button onclick="fecharModal()" 
+                            class="flex-1 border border-slate-600 hover:bg-slate-700 transition-colors py-4 rounded-2xl">
+                        Fechar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const celularesDB = [
+            // Apple
+            { nome: "iPhone 12 (128GB)", marca: "apple", preco: 2750, nota: 8.2, descricao: "Modelo clássico com bom desempenho e câmera confiável.", specs: {"Tela": "6.1\" OLED", "Processador": "A14 Bionic", "Câmera": "12MP dupla", "Bateria": "Até 17h"}, dica: "Ótima opção de entrada no ecossistema Apple com excelente custo-benefício." },
+            { nome: "iPhone 13 (128GB)", marca: "apple", preco: 3650, nota: 8.7, descricao: "Melhor bateria e desempenho que o antecessor.", specs: {"Tela": "6.1\" OLED", "Processador": "A15 Bionic", "Câmera": "12MP dupla", "Bateria": "Até 19h"}, dica: "Equilíbrio ideal para uso diário e trabalho." },
+            { nome: "iPhone 15 (128GB)", marca: "apple", preco: 5400, nota: 9.3, descricao: "Design moderno, USB-C e câmera de 48MP.", specs: {"Tela": "6.1\" Super Retina XDR", "Processador": "A16 Bionic", "Câmera": "48MP", "Bateria": "Até 20h"}, dica: "Recomendado para quem busca experiência atualizada." },
+            { nome: "iPhone 16 Pro (256GB)", marca: "apple", preco: 9100, nota: 9.7, descricao: "Desempenho flagship com titânio e Apple Intelligence.", specs: {"Tela": "6.3\" LTPO", "Processador": "A18 Pro", "Câmera": "48MP tripla", "Bateria": "Excelente"}, dica: "Para usuários exigentes que querem o melhor da Apple." },
+
+            // Samsung
+            { nome: "Galaxy A35 5G (256GB)", marca: "samsung", preco: 1620, nota: 8.5, descricao: "Bom custo-benefício com tela AMOLED.", specs: {"Tela": "6.6\" AMOLED 120Hz", "Processador": "Exynos 1380", "Câmera": "50MP", "Bateria": "5000mAh"}, dica: "Ideal para uso diário." },
+            { nome: "Galaxy A55 5G (256GB)", marca: "samsung", preco: 2150, nota: 8.9, descricao: "Construção premium na linha A.", specs: {"Tela": "6.6\" AMOLED 120Hz", "Processador": "Exynos 1480", "Câmera": "50MP OIS", "Bateria": "5000mAh"}, dica: "Excelente para trabalho e entretenimento." },
+            { nome: "Galaxy S24 (256GB)", marca: "samsung", preco: 4550, nota: 9.4, descricao: "Experiência flagship compacta.", specs: {"Tela": "6.2\" Dynamic AMOLED 120Hz", "Processador": "Exynos 2400", "Câmera": "50MP IA", "Bateria": "4000mAh"}, dica: "Ótimo para quem quer desempenho premium." },
+            { nome: "Galaxy S24 Ultra (512GB)", marca: "samsung", preco: 7450, nota: 9.8, descricao: "O mais completo da Samsung.", specs: {"Tela": "6.8\" QHD+ 120Hz", "Processador": "Snapdragon 8 Gen 3", "Câmera": "200MP", "Bateria": "5000mAh"}, dica: "Para usuários mais exigentes." },
+
+            // Xiaomi
+            { nome: "POCO X6 5G (256GB)", marca: "xiaomi", preco: 1720, nota: 8.4, descricao: "Bom desempenho na faixa de entrada.", specs: {"Tela": "AMOLED 120Hz", "Processador": "Snapdragon 7s Gen 2", "Câmera": "64MP", "Bateria": "5100mAh"}, dica: "Ótimo para uso diário e jogos leves." },
+            { nome: "POCO F6 (512GB)", marca: "xiaomi", preco: 2950, nota: 9.1, descricao: "Alto desempenho com preço competitivo.", specs: {"Tela": "AMOLED 120Hz", "Processador": "Snapdragon 8s Gen 3", "Câmera": "50MP", "Bateria": "5000mAh"}, dica: "Excelente para multitarefa e gaming." },
+            { nome: "Xiaomi 15T Pro (512GB)", marca: "xiaomi", preco: 5300, nota: 9.4, descricao: "Câmera Leica e carregamento ultrarrápido.", specs: {"Tela": "AMOLED 144Hz", "Processador": "Dimensity 9400+", "Câmera": "50MP Leica", "Bateria": "6000mAh 90W"}, dica: "Recomendado para fotografia e alto desempenho." },
+
+            // Motorola
+            { nome: "Edge 50 Fusion (256GB)", marca: "motorola", preco: 2550, nota: 8.7, descricao: "Design premium e tela excelente.", specs: {"Tela": "pOLED 144Hz", "Processador": "Snapdragon 7s Gen 2", "Câmera": "50MP", "Bateria": "5000mAh"}, dica: "Boa escolha para uso diário e entretenimento." },
+            { nome: "Edge 50 Ultra (512GB)", marca: "motorola", preco: 4900, nota: 9.3, descricao: "Alto desempenho com câmera sofisticada.", specs: {"Tela": "pOLED 144Hz", "Processador": "Snapdragon 8s Gen 3", "Câmera": "50MP Periscópio", "Bateria": "4500mAh"}, dica: "Para quem busca robustez e qualidade." },
+
+            // Realme
+            { nome: "Realme 13 Pro+ 5G (512GB)", marca: "realme", preco: 3100, nota: 8.8, descricao: "Foco em fotografia com zoom.", specs: {"Tela": "AMOLED 120Hz", "Processador": "Snapdragon 7s Gen 3", "Câmera": "64MP Periscópio", "Bateria": "5200mAh"}, dica: "Ideal para quem gosta de tirar fotos." },
+            { nome: "Realme GT 6 (512GB)", marca: "realme", preco: 4500, nota: 9.2, descricao: "Alto desempenho com tela brilhante.", specs: {"Tela": "AMOLED 120Hz", "Processador": "Snapdragon 8s Gen 3", "Câmera": "50MP", "Bateria": "5500mAh"}, dica: "Excelente para jogos e uso exigente." }
+        ];
+
+        function formatarPreco(preco) {
+            return preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function abrirModal(cel) {
+            document.getElementById('modalNome').textContent = cel.nome;
+            document.getElementById('modalPreco').innerHTML = `${formatarPreco(cel.preco)} <span class="text-sm text-slate-400">(média de mercado)</span>`;
+            document.getElementById('modalDescricao').textContent = cel.descricao;
+
+            let specsHTML = '';
+            for (let [key, value] of Object.entries(cel.specs)) {
+                specsHTML += `<div class="bg-slate-900 rounded-2xl p-4"><span class="text-slate-400 text-xs">${key}</span><p class="text-slate-200">${value}</p></div>`;
+            }
+            document.getElementById('modalSpecs').innerHTML = specsHTML;
+            document.getElementById('modalDica').textContent = cel.dica;
+
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function fecharModal() {
+            document.getElementById('modal').classList.add('hidden');
+        }
+
+        function recomendarCelulares() {
+            const orcamento = parseInt(document.getElementById('orcamento').value);
+            const marcaSelecionada = document.getElementById('marca').value;
+
+            let filtrados = celularesDB.filter(cel => cel.preco <= orcamento * 1.15);
+            if (marcaSelecionada) filtrados = filtrados.filter(cel => cel.marca === marcaSelecionada);
+
+            const porMarca = {};
+            filtrados.forEach(cel => {
+                if (!porMarca[cel.marca]) porMarca[cel.marca] = [];
+                porMarca[cel.marca].push(cel);
+            });
+
+            Object.keys(porMarca).forEach(marca => {
+                porMarca[marca].sort((a, b) => b.nota - a.nota);
+                porMarca[marca] = porMarca[marca].slice(0, 3);
+            });
+
+            const container = document.getElementById('resultados');
+            let html = `<h2 class="text-2xl font-semibold mb-6 text-white">Recomendações Personalizadas</h2>`;
+
+            Object.keys(porMarca).forEach(marca => {
+                html += `<div class="mb-12"><h3 class="text-xl font-bold text-blue-400 mb-5">${marca.toUpperCase()}</h3><div class="grid grid-cols-1 md:grid-cols-3 gap-6">`;
+
+                porMarca[marca].forEach(cel => {
+                    html += `
+                        <div onclick="abrirModal(${JSON.stringify(cel).replace(/"/g, '&quot;')})" 
+                             class="bg-slate-800/70 border border-slate-700 rounded-3xl p-6 card-hover cursor-pointer">
+                            <h4 class="font-bold text-lg">${cel.nome}</h4>
+                            <p class="text-3xl font-bold text-blue-400 mt-2">${formatarPreco(cel.preco)}</p>
+                            <div class="mt-4 text-xs bg-emerald-500/10 text-emerald-400 w-fit px-3 py-1 rounded-full">Nota ${cel.nota}</div>
+                        </div>`;
+                });
+                html += `</div></div>`;
+            });
+
+            if (Object.keys(porMarca).length === 0) {
+                html += `<div class="bg-slate-800 rounded-3xl p-12 text-center text-slate-400">Nenhum modelo encontrado. Tente aumentar o orçamento.</div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        document.getElementById('orcamento').addEventListener('input', function() {
+            document.getElementById('valorDisplay').textContent = `R$ ${parseInt(this.value).toLocaleString('pt-BR')}`;
+        });
+    </script>
+</body>
+</html>
